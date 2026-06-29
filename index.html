@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Produtividade de Híbridos</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',sans-serif;color:#F2EEDF;min-height:100vh;background:#15140F}
+    ::-webkit-scrollbar{height:6px;width:6px}
+    ::-webkit-scrollbar-thumb{background:#3B3725;border-radius:3px}
+    .font-head{font-family:'Fraunces',serif}
+    .font-mono{font-family:'JetBrains Mono',monospace}
+    .bg-surface{background:#1E1C15}
+    .bg-surface2{background:#27241A}
+    .border-dim{border-color:#3B3725}
+    .text-muted{color:#A39C82}
+    .text-gold{color:#D7A92E}
+    .bg-gold{background:#D7A92E}
+
+    .tab-btn{padding:10px 16px;font-size:14px;font-weight:500;background:transparent;border:none;border-bottom:2px solid transparent;cursor:pointer;color:#A39C82;font-family:'Inter',sans-serif;transition:color .15s}
+    .tab-btn.active{color:#D7A92E;border-bottom-color:#D7A92E}
+    .tab-btn:hover{color:#F2EEDF}
+
+    .kpi-card{padding:16px;background:#1E1C15;border:1px solid #3B3725;border-radius:6px;display:flex;flex-direction:column;gap:6px}
+    .kpi-label{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#A39C82}
+    .kpi-value{font-family:'Fraunces',serif;font-size:28px;line-height:1;color:#F2EEDF}
+    .kpi-sub{font-size:12px;color:#A39C82}
+
+    .chart-box{background:#1E1C15;border:1px solid #3B3725;border-radius:6px;padding:16px}
+    .card-table{background:#1E1C15;border:1px solid #3B3725;border-radius:6px;overflow-x:auto}
+    .card-table table{width:100%;border-collapse:collapse;font-size:14px}
+    .card-table th{text-align:left;padding:10px 16px;font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#A39C82;border-bottom:1px solid #3B3725}
+    .card-table td{padding:10px 16px;border-bottom:1px solid #3B3725}
+    .card-table tbody tr:hover{background:#27241A;cursor:pointer}
+    .card-table tbody tr:last-child td{border-bottom:none}
+
+    .badge{padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600;color:#15140F}
+    .search-input{background:#27241A;border:1px solid #3B3725;border-radius:4px;padding:8px 12px 8px 36px;color:#F2EEDF;font-size:14px;width:100%;max-width:400px;font-family:'Inter',sans-serif}
+    .search-input:focus{outline:none;border-color:#D7A92E}
+    .search-input::placeholder{color:#A39C82}
+
+    .safra-check{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;color:#A39C82}
+    .safra-check input{accent-color:#D7A92E}
+
+    .back-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-size:13px;background:#27241A;border:1px solid #3B3725;border-radius:4px;color:#A39C82;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
+    .back-btn:hover{color:#F2EEDF}
+
+    .btn-primary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:600;background:#D7A92E;color:#15140F;border:none;border-radius:4px;cursor:pointer;font-family:'Inter',sans-serif;transition:opacity .15s}
+    .btn-primary:hover{opacity:.88}
+    .btn-secondary{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-weight:500;background:transparent;color:#A39C82;border:1px solid #3B3725;border-radius:4px;cursor:pointer;font-family:'Inter',sans-serif;transition:color .15s}
+    .btn-secondary:hover{color:#F2EEDF;border-color:#A39C82}
+
+    .sync-dot{width:8px;height:8px;border-radius:50%;background:#7FA15A;display:inline-block;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-box{background:#1E1C15;border:1px solid #3B3725;border-radius:8px;padding:24px;max-width:480px;width:100%}
+    .modal-title{font-family:'Fraunces',serif;font-size:20px;margin-bottom:8px}
+    .modal-desc{font-size:13px;color:#A39C82;margin-bottom:20px;line-height:1.6}
+    .modal-input{background:#27241A;border:1px solid #3B3725;border-radius:4px;padding:10px 12px;color:#F2EEDF;font-size:14px;width:100%;font-family:'Inter',sans-serif;margin-bottom:12px}
+    .modal-input:focus{outline:none;border-color:#D7A92E}
+
+    #toast{position:fixed;bottom:24px;right:24px;z-index:200;padding:12px 18px;border-radius:6px;font-size:14px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none}
+    #toast.show{opacity:1}
+    #toast.success{background:#7FA15A;color:#fff}
+    #toast.error{background:#B4632A;color:#fff}
+    #toast.info{background:#5B8DEF;color:#fff}
+  </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Password Modal -->
+<div class="modal-overlay" id="passwordModal" style="display:none">
+  <div class="modal-box">
+    <div class="modal-title">🔐 Senha de Administrador</div>
+    <div class="modal-desc">Digite a senha para importar ou limpar dados. Esta ação será sincronizada para todos os usuários.</div>
+    <input type="password" class="modal-input" id="pwdInput" placeholder="Senha">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+      <button class="btn-secondary" onclick="closePwdModal()">Cancelar</button>
+      <button class="btn-primary" onclick="confirmPwd()">Confirmar</button>
+    </div>
+    <div id="pwdError" style="color:#B4632A;font-size:12px;margin-top:8px;display:none">Senha incorreta.</div>
+  </div>
+</div>
+
+<!-- Header -->
+<header class="border-b border-dim" style="background:repeating-linear-gradient(115deg,#1E1C15 0px,#1E1C15 18px,#15140F 18px,#15140F 36px)">
+  <div class="max-w-7xl mx-auto px-4 pt-6 pb-0">
+    <div class="flex flex-wrap items-start justify-between gap-4 pb-5">
+      <div>
+        <div class="font-mono text-xs tracking-widest text-gold flex items-center gap-2" style="letter-spacing:.16em">
+          🌱 ACOMPANHAMENTO DE CAMPO
+        </div>
+        <h1 class="font-head text-3xl font-semibold mt-1">Produtividade de Híbridos</h1>
+        <p class="text-muted text-sm mt-1" id="subtitle">Carregando...</p>
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <div class="flex gap-2">
+          <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+          <button class="btn-primary" id="btnImport">
+            ⬆ Importar Planilha
+          </button>
+          <button class="btn-secondary" id="btnReset" style="display:none">
+            ↺ Redefinir
+          </button>
+        </div>
+        <div class="font-mono text-xs text-muted flex items-center gap-2" id="syncStatus">
+          <span class="sync-dot"></span> sincronizado
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Bar -->
+    <div id="errorBar" style="display:none" class="flex items-start gap-2 p-3 text-sm bg-surface2 border rounded mb-3" style="border-color:#B4632A">
+      <span style="color:#B4632A">⚠</span><span id="errorMsg"></span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-1 -mb-px" id="tabBar">
+      <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+      <button class="tab-btn" data-tab="hibridos">🌿 Híbridos</button>
+      <button class="tab-btn" data-tab="clientes">👥 Clientes</button>
+      <button class="tab-btn" data-tab="municipios">📍 Municípios</button>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="max-w-7xl mx-auto px-4 py-6">
+  <!-- Controls -->
+  <div class="flex flex-wrap items-center gap-4 mb-6">
+    <div class="relative">
+      <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#A39C82;font-size:13px">🔍</span>
+      <input type="text" id="searchInput" class="search-input" placeholder="Pesquisar híbrido, cliente, município...">
+    </div>
+    <div class="flex flex-wrap gap-3" id="safraChecks"></div>
+  </div>
+  <div id="tabContent"></div>
+</main>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+var ADMIN_PASSWORD = 'agro2024'; // ← MUDE AQUI para a senha desejada
+var STORAGE_KEY = 'hibridos-shared-v1';
+var POLL_INTERVAL = 15000; // 15s para verificar atualizações
+
+// ─── CORES ────────────────────────────────────────────────────────────────────
+var C = {gold:'#D7A92E', green:'#7FA15A', rust:'#B4632A', blue:'#5B8DEF', purple:'#A97BF4'};
+var TIPO_COLOR = {ENSAIO: C.green, COMERCIAL: C.gold};
+
+// ─── DADOS PADRÃO ─────────────────────────────────────────────────────────────
+var DEFAULT_DATA = [
+  {safra:'2026',hibrido:'NUGRAIN 250',produtividade:125,municipio:'NOVA UBIRATÃ',tipo:'ENSAIO',cliente:'RURAL AGRO'},
+  {safra:'2026',hibrido:'NUMIL 1092',produtividade:48,municipio:'NOVA UBIRATÃ',tipo:'ENSAIO',cliente:'RURAL AGRO'},
+  {safra:'2026',hibrido:'NUGRAIN 250',produtividade:32,municipio:'BRASNORTE',tipo:'COMERCIAL',cliente:'AGROCAVALCA'},
+  {safra:'2025',hibrido:'NUGRAIN 250',produtividade:98,municipio:'BRASNORTE',tipo:'COMERCIAL',cliente:'AGROCAVALCA'},
+  {safra:'2025',hibrido:'NUGRAIN 400',produtividade:61,municipio:'CAMPO VERDE',tipo:'COMERCIAL',cliente:'BOM FUTURO'},
+  {safra:'2025',hibrido:'ALVO',produtividade:66,municipio:'CAMPO VERDE',tipo:'COMERCIAL',cliente:'BOM FUTURO'},
+  {safra:'2024',hibrido:'NUGRAIN 250',produtividade:78,municipio:'CAMPO NOVO',tipo:'COMERCIAL',cliente:'BOM FUTURO'},
+  {safra:'2024',hibrido:'ALVO',produtividade:55,municipio:'CAMPO NOVO',tipo:'ENSAIO',cliente:'AGRO MT'},
+  {safra:'2023',hibrido:'NUGRAIN 250',produtividade:62,municipio:'NOVA UBIRATÃ',tipo:'ENSAIO',cliente:'RURAL AGRO'},
+];
+
+// ─── ESTADO ───────────────────────────────────────────────────────────────────
+var records = DEFAULT_DATA.slice();
+var usingDefault = true;
+var lastUpdated = null;
+var activeTab = 'dashboard';
+var detailView = null;
+var searchTerm = '';
+var selectedSafras = [];
+var charts = {};
+var pendingAction = null; // {type: 'import'|'reset', data?}
+var lastDataHash = '';
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function fmt(n){return Number.isInteger(n)?String(n):n.toFixed(1);}
+function uniq(arr){return[...new Set(arr.filter(v=>v!=null&&v!==''))].sort();}
+function norm(s){return String(s==null?'':s).trim().toUpperCase();}
+function hash(data){return JSON.stringify(data).split('').reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0),0).toString(36);}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (type||'info');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.className=''; }, 3200);
+}
+
+function showError(msg){
+  var bar=document.getElementById('errorBar');
+  if(msg){bar.style.display='flex';document.getElementById('errorMsg').textContent=msg;}
+  else bar.style.display='none';
+}
+
+// ─── STORAGE (Firebase RTDB via REST — sem dependência de SDK) ─────────────
+// Para publicar externamente, substitua pela sua URL do Firebase:
+// 1. Crie um projeto em https://console.firebase.google.com
+// 2. Habilite Realtime Database
+// 3. Nas Regras, coloque: { "rules": { ".read": true, ".write": true } }
+// 4. Substitua FIREBASE_URL abaixo pela sua URL
+var FIREBASE_URL = 'https://resultados-hibridos-default-rtdb.firebaseio.com';
+
+// ─── FALLBACK: localStorage compartilhado via BroadcastChannel ───────────────
+// Quando Firebase não está configurado, usa localStorage + sincroniza entre
+// abas abertas no mesmo navegador via BroadcastChannel.
+var bc = null;
+try { bc = new BroadcastChannel('hibridos-sync'); } catch(e){}
+if(bc) {
+  bc.onmessage = function(e) {
+    if(e.data && e.data.type === 'update') {
+      var incoming = e.data.records;
+      var h = hash(incoming);
+      if(h !== lastDataHash) {
+        records = incoming;
+        usingDefault = false;
+        lastUpdated = e.data.updatedAt;
+        lastDataHash = h;
+        renderAll();
+        showToast('Dados atualizados por outro usuário.', 'info');
+      }
+    }
+  };
+}
+
+async function loadFromServer() {
+  if(FIREBASE_URL) {
+    try {
+      var r = await fetch(FIREBASE_URL + '/hibridos.json');
+      var d = await r.json();
+      if(d && d.records && d.records.length) {
+        var h = hash(d.records);
+        if(h !== lastDataHash) {
+          records = d.records;
+          usingDefault = false;
+          lastUpdated = d.updatedAt || null;
+          lastDataHash = h;
+          return true;
+        }
+      }
+    } catch(e) { console.warn('Firebase indisponível:', e); }
+  }
+  // fallback: localStorage
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) {
+      var p = JSON.parse(raw);
+      if(p.records && p.records.length) {
+        var h = hash(p.records);
+        if(h !== lastDataHash) {
+          records = p.records;
+          usingDefault = false;
+          lastUpdated = p.updatedAt || null;
+          lastDataHash = h;
+          return true;
+        }
+      }
+    }
+  } catch(e){}
+  return false;
+}
+
+async function saveToServer(recs) {
+  var ua = new Date().toISOString();
+  var payload = {records: recs, updatedAt: ua};
+  var saved = false;
+
+  if(FIREBASE_URL) {
+    try {
+      await fetch(FIREBASE_URL + '/hibridos.json', {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      saved = true;
+    } catch(e) { console.warn('Erro Firebase:', e); }
+  }
+
+  // sempre salva local também
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch(e){}
+
+  // broadcast para outras abas
+  if(bc) bc.postMessage({type:'update', records: recs, updatedAt: ua});
+
+  records = recs;
+  usingDefault = false;
+  lastUpdated = ua;
+  lastDataHash = hash(recs);
+
+  return saved;
+}
+
+// ─── POLLING ─────────────────────────────────────────────────────────────────
+function startPolling() {
+  setInterval(async function() {
+    var changed = await loadFromServer();
+    if(changed) {
+      renderAll();
+      updateSyncStatus(true);
+    }
+  }, POLL_INTERVAL);
+}
+
+function updateSyncStatus(active) {
+  var el = document.getElementById('syncStatus');
+  if(!el) return;
+  el.innerHTML = active
+    ? '<span class="sync-dot"></span> sincronizado'
+    : '<span style="width:8px;height:8px;border-radius:50%;background:#3B3725;display:inline-block"></span> local';
+}
+
+// ─── SENHA ────────────────────────────────────────────────────────────────────
+function openPwdModal(action) {
+  pendingAction = action;
+  document.getElementById('passwordModal').style.display = 'flex';
+  document.getElementById('pwdInput').value = '';
+  document.getElementById('pwdError').style.display = 'none';
+  setTimeout(()=>document.getElementById('pwdInput').focus(), 100);
+}
+
+function closePwdModal() {
+  document.getElementById('passwordModal').style.display = 'none';
+  pendingAction = null;
+}
+
+function confirmPwd() {
+  var val = document.getElementById('pwdInput').value;
+  if(val !== ADMIN_PASSWORD) {
+    document.getElementById('pwdError').style.display = 'block';
+    return;
+  }
+  closePwdModal();
+  if(pendingAction) pendingAction();
+}
+
+document.getElementById('pwdInput').addEventListener('keydown', function(e){
+  if(e.key==='Enter') confirmPwd();
+});
+
+// ─── IMPORTAR XLSX ────────────────────────────────────────────────────────────
+document.getElementById('btnImport').addEventListener('click', function(){
+  openPwdModal(function(){ document.getElementById('fileInput').click(); });
+});
+
+document.getElementById('fileInput').addEventListener('change', function(e){
+  var file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  showError('');
+  var reader = new FileReader();
+  reader.onload = async function(evt){
+    try {
+      var recs = parseWorkbook(evt.target.result);
+      await saveToServer(recs);
+      selectedSafras = [];
+      searchTerm = '';
+      document.getElementById('searchInput').value = '';
+      renderAll();
+      showToast('✅ ' + recs.length + ' registros importados e sincronizados!', 'success');
+    } catch(err) {
+      showError(err.message);
+      showToast('❌ Erro na importação.', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+document.getElementById('btnReset').addEventListener('click', function(){
+  openPwdModal(async function(){
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+    if(FIREBASE_URL) {
+      try {
+        await fetch(FIREBASE_URL + '/hibridos.json', {method:'DELETE'});
+      } catch(e){}
+    }
+    records = DEFAULT_DATA.slice();
+    usingDefault = true;
+    lastUpdated = null;
+    lastDataHash = '';
+    selectedSafras = [];
+    searchTerm = '';
+    document.getElementById('searchInput').value = '';
+    showError('');
+    renderAll();
+    showToast('Dados redefinidos para o padrão.', 'info');
+  });
+});
+
+// ─── PARSE XLSX ───────────────────────────────────────────────────────────────
+function parseWorkbook(buf){
+  var wb = XLSX.read(buf, {type:'array'});
+  var sheet = wb.Sheets[wb.SheetNames[0]];
+  var rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:''});
+  var hi = -1, cm = {};
+  for(var i=0; i<rows.length; i++){
+    var row = rows[i].map(norm);
+    if(row.indexOf('HIBRIDO')>=0 || row.indexOf('HÍBRIDO')>=0){
+      hi = i;
+      row.forEach(function(c,idx){
+        if(c==='HIBRIDO'||c==='HÍBRIDO') cm.hibrido=idx;
+        else if(c.indexOf('PRODUTIVIDADE')>=0) cm.produtividade=idx;
+        else if(c.indexOf('MUNIC')>=0) cm.municipio=idx;
+        else if(c.indexOf('TIPO')>=0) cm.tipo=idx;
+        else if(c==='CLIENTE') cm.cliente=idx;
+        else if(c==='SAFRA') cm.safra=idx;
+      });
+      break;
+    }
+  }
+  if(hi===-1||cm.hibrido===undefined||cm.produtividade===undefined)
+    throw new Error('Colunas HIBRIDO e PRODUTIVIDADE não encontradas na planilha.');
+  var result = [];
+  for(var i=hi+1; i<rows.length; i++){
+    var row=rows[i], hib=row[cm.hibrido], prod=row[cm.produtividade];
+    if(!hib||prod===''||prod===undefined||isNaN(Number(prod))) continue;
+    result.push({
+      safra: cm.safra!==undefined ? String(row[cm.safra]||'').trim() : '2026',
+      hibrido: String(hib).trim(),
+      produtividade: Number(prod),
+      municipio: cm.municipio!==undefined ? String(row[cm.municipio]||'').trim() : '',
+      tipo: cm.tipo!==undefined ? String(row[cm.tipo]||'').trim() : '',
+      cliente: cm.cliente!==undefined ? String(row[cm.cliente]||'').trim() : '',
+    });
+  }
+  if(!result.length) throw new Error('Nenhum registro válido encontrado na planilha.');
+  return result;
+}
+
+// ─── FILTROS ──────────────────────────────────────────────────────────────────
+function getAllSafras(){ return uniq(records.map(r=>r.safra||'')).sort().reverse(); }
+
+function getFiltered(){
+  var q = searchTerm.toLowerCase();
+  return records.filter(function(r){
+    if(selectedSafras.length && selectedSafras.indexOf(r.safra)<0) return false;
+    if(q){
+      var blob = (r.hibrido+' '+r.municipio+' '+r.cliente+' '+r.tipo+' '+r.safra).toLowerCase();
+      if(blob.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+}
+
+// ─── CHARTS ──────────────────────────────────────────────────────────────────
+function destroyCharts(){
+  Object.keys(charts).forEach(k=>{ if(charts[k]) charts[k].destroy(); });
+  charts = {};
+}
+
+// ─── KPI ─────────────────────────────────────────────────────────────────────
+function kpiHTML(label, value, sub){
+  return '<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+value+'</div>'+(sub?'<div class="kpi-sub">'+sub+'</div>':'')+'</div>';
+}
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function switchTab(tab){
+  activeTab = tab;
+  detailView = null;
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  renderTab();
+}
+
+document.querySelectorAll('.tab-btn').forEach(t=>{
+  t.addEventListener('click', ()=>switchTab(t.dataset.tab));
+});
+document.getElementById('searchInput').addEventListener('input', function(e){
+  searchTerm = e.target.value.trim();
+  renderTab();
+});
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderTab(){
+  destroyCharts();
+  if(detailView) return renderDetail();
+  if(activeTab==='dashboard') renderDashboard();
+  else if(activeTab==='hibridos') renderHibridos();
+  else if(activeTab==='clientes') renderClientes();
+  else renderMunicipios();
+}
+
+function renderDashboard(){
+  var data = getFiltered();
+  if(!data.length){
+    document.getElementById('tabContent').innerHTML='<div class="chart-box text-center text-muted py-10">Nenhum registro encontrado com os filtros atuais.</div>';
+    return;
+  }
+  var vals = data.map(r=>r.produtividade);
+  var top = data.reduce((a,b)=>b.produtividade>a.produtividade?b:a);
+  var media = vals.reduce((a,b)=>a+b,0)/vals.length;
+  var nC = uniq(data.map(r=>r.cliente)).length;
+  var nM = uniq(data.map(r=>r.municipio)).length;
+
+  var html = '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">'+
+    kpiHTML('Safras', selectedSafras.join(', '), '')+
+    kpiHTML('Maior Produtividade', fmt(top.produtividade), top.hibrido)+
+    kpiHTML('Média Geral', fmt(media), '')+
+    kpiHTML('Clientes', nC, '')+
+    kpiHTML('Municípios', nM, '')+
+    '</div>';
+
+  html += '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">';
+  html += '<div class="chart-box"><div class="font-head text-base mb-3">Top Híbridos por Média</div><div id="chartTopHybrids"></div></div>';
+  html += '<div class="chart-box"><div class="font-head text-base mb-3">Evolução por Safra</div><div id="chartSafra"></div></div>';
+  html += '</div>';
+
+  document.getElementById('tabContent').innerHTML = html;
+
+  // Top híbridos
+  var byH = {};
+  data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r.produtividade); });
+  var hybs = Object.keys(byH).map(h=>({h, m:byH[h].reduce((a,b)=>a+b,0)/byH[h].length}))
+    .sort((a,b)=>b.m-a.m).slice(0,10);
+
+  charts.topH = new ApexCharts(document.getElementById('chartTopHybrids'), {
+    chart:{type:'bar',height:280,background:'transparent',toolbar:{show:false}},
+    series:[{name:'Média',data:hybs.map(h=>Math.round(h.m*10)/10)}],
+    xaxis:{categories:hybs.map(h=>h.h),labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:[C.gold],plotOptions:{bar:{borderRadius:4}},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+  });
+  charts.topH.render();
+
+  // Evolução por safra
+  var safras = getAllSafras().filter(s=>selectedSafras.indexOf(s)>=0).sort();
+  var safraMedia = safras.map(s=>{
+    var sd = data.filter(r=>r.safra===s);
+    if(!sd.length) return 0;
+    return Math.round(sd.reduce((a,b)=>a+b.produtividade,0)/sd.length*10)/10;
+  });
+
+  charts.safra = new ApexCharts(document.getElementById('chartSafra'), {
+    chart:{type:'line',height:280,background:'transparent',toolbar:{show:false}},
+    series:[{name:'Média',data:safraMedia}],
+    xaxis:{categories:safras,labels:{style:{colors:'#A39C82'}}},
+    yaxis:{labels:{style:{colors:'#A39C82'}}},
+    colors:[C.green],stroke:{width:3,curve:'smooth'},markers:{size:5},
+    grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+  });
+  charts.safra.render();
+}
+
+function renderHibridos(){
+  var data = getFiltered();
+  var byH = {};
+  data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r); });
+  var hybs = Object.keys(byH).map(h=>{
+    var vs = byH[h].map(r=>r.produtividade);
+    return {hibrido:h, qtd:vs.length, media:vs.reduce((a,b)=>a+b,0)/vs.length, max:Math.max(...vs)};
+  }).sort((a,b)=>b.media-a.media);
+
+  var html = '<div class="card-table"><table><thead><tr><th>#</th><th>Híbrido</th><th>Áreas</th><th>Média</th><th>Máxima</th></tr></thead><tbody>'+
+    hybs.map((h,i)=>'<tr data-detail="hibrido:'+h.hibrido+'"><td class="text-muted">'+(i+1)+'</td><td class="font-semibold">'+h.hibrido+'</td><td>'+h.qtd+'</td><td class="text-gold font-semibold">'+fmt(h.media)+'</td><td class="text-muted">'+fmt(h.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML = html;
+  bindDetailLinks();
+}
+
+function renderClientes(){
+  var data = getFiltered();
+  var byC = {};
+  data.forEach(r=>{ var k=r.cliente||'SEM CLIENTE'; if(!byC[k]) byC[k]=[]; byC[k].push(r); });
+  var clis = Object.keys(byC).map(c=>{
+    var vs = byC[c];
+    return {cliente:c, areas:vs.length, municipios:uniq(vs.map(r=>r.municipio)).length, max:Math.max(...vs.map(r=>r.produtividade))};
+  }).sort((a,b)=>b.areas-a.areas);
+
+  var html = '<div class="card-table"><table><thead><tr><th>Cliente</th><th>Áreas</th><th>Municípios</th><th>Maior Prod.</th></tr></thead><tbody>'+
+    clis.map(c=>'<tr data-detail="cliente:'+c.cliente+'"><td class="font-semibold">'+c.cliente+'</td><td>'+c.areas+'</td><td>'+c.municipios+'</td><td class="text-gold">'+fmt(c.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML = html;
+  bindDetailLinks();
+}
+
+function renderMunicipios(){
+  var data = getFiltered();
+  var byM = {};
+  data.forEach(r=>{ var k=r.municipio||'SEM MUNICÍPIO'; if(!byM[k]) byM[k]=[]; byM[k].push(r); });
+  var muns = Object.keys(byM).map(m=>{
+    var vs = byM[m];
+    return {municipio:m, clientes:uniq(vs.map(r=>r.cliente)).length, hibridos:uniq(vs.map(r=>r.hibrido)).length,
+      media:vs.reduce((a,b)=>a+b.produtividade,0)/vs.length, max:Math.max(...vs.map(r=>r.produtividade))};
+  }).sort((a,b)=>b.media-a.media);
+
+  var html = '<div class="card-table"><table><thead><tr><th>Município</th><th>Clientes</th><th>Híbridos</th><th>Média</th><th>Maior</th></tr></thead><tbody>'+
+    muns.map(m=>'<tr data-detail="municipio:'+m.municipio+'"><td class="font-semibold">'+m.municipio+'</td><td>'+m.clientes+'</td><td>'+m.hibridos+'</td><td class="text-gold">'+fmt(m.media)+'</td><td class="text-muted">'+fmt(m.max)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+  document.getElementById('tabContent').innerHTML = html;
+  bindDetailLinks();
+}
+
+function renderDetail(){
+  var type = detailView.type, val = detailView.value;
+  var data = getFiltered().filter(r=>{
+    if(type==='hibrido') return r.hibrido===val;
+    if(type==='cliente') return r.cliente===val;
+    return r.municipio===val;
+  });
+
+  var html = '<button class="back-btn mb-4" id="backBtn">← Voltar</button>';
+  html += '<h2 class="font-head text-2xl font-semibold mb-4">'+val+'</h2>';
+
+  if(!data.length){
+    html += '<div class="chart-box text-muted text-center py-8">Sem dados para os filtros atuais.</div>';
+    document.getElementById('tabContent').innerHTML = html;
+    bindBack(); return;
+  }
+
+  var vals = data.map(r=>r.produtividade);
+  var media = vals.reduce((a,b)=>a+b,0)/vals.length;
+
+  if(type==='hibrido'){
+    var nM = uniq(data.map(r=>r.municipio)).length;
+    var nC = uniq(data.map(r=>r.cliente)).length;
+    html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">'+
+      kpiHTML('Áreas',data.length,'')+kpiHTML('Média',fmt(media),'')+kpiHTML('Municípios',nM,'')+kpiHTML('Clientes',nC,'')+
+      '</div>';
+    html += '<div class="chart-box mb-6"><div class="font-head text-base mb-3">Histórico por Safra</div><div id="chartDetail"></div></div>';
+  } else if(type==='cliente'){
+    var nM = uniq(data.map(r=>r.municipio)).length;
+    var hibs = uniq(data.map(r=>r.hibrido));
+    html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">'+
+      kpiHTML('Áreas',data.length,'')+kpiHTML('Municípios',nM,'')+kpiHTML('Maior Prod.',fmt(Math.max(...vals)),'')+kpiHTML('Híbridos',hibs.length,hibs.join(', '))+
+      '</div>';
+    html += '<div class="chart-box mb-6"><div class="font-head text-base mb-3">Produtividade por Híbrido</div><div id="chartDetail"></div></div>';
+  } else {
+    var nC = uniq(data.map(r=>r.cliente)).length;
+    var nH = uniq(data.map(r=>r.hibrido)).length;
+    html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">'+
+      kpiHTML('Clientes',nC,'')+kpiHTML('Híbridos',nH,'')+kpiHTML('Média',fmt(media),'')+kpiHTML('Maior',fmt(Math.max(...vals)),'')+
+      '</div>';
+    html += '<div class="chart-box mb-6"><div class="font-head text-base mb-3">Produtividade por Híbrido</div><div id="chartDetail"></div></div>';
+  }
+
+  html += '<div class="card-table"><table><thead><tr><th>Safra</th><th>Híbrido</th><th>Prod.</th><th>Município</th><th>Tipo</th><th>Cliente</th></tr></thead><tbody>'+
+    data.sort((a,b)=>b.produtividade-a.produtividade).map(r=>
+      '<tr><td>'+r.safra+'</td><td>'+r.hibrido+'</td><td class="font-semibold text-gold">'+fmt(r.produtividade)+'</td><td class="text-muted">'+r.municipio+'</td><td><span class="badge" style="background:'+(TIPO_COLOR[r.tipo]||C.rust)+'">'+r.tipo+'</span></td><td class="text-muted">'+r.cliente+'</td></tr>'
+    ).join('')+'</tbody></table></div>';
+
+  document.getElementById('tabContent').innerHTML = html;
+  bindBack();
+
+  var el = document.getElementById('chartDetail');
+  if(!el) return;
+
+  if(type==='hibrido'){
+    var safras = uniq(data.map(r=>r.safra)).sort();
+    var safraAvg = safras.map(s=>{
+      var sd = data.filter(r=>r.safra===s);
+      return Math.round(sd.reduce((a,b)=>a+b.produtividade,0)/sd.length*10)/10;
+    });
+    charts.detail = new ApexCharts(el,{
+      chart:{type:'bar',height:250,background:'transparent',toolbar:{show:false}},
+      series:[{name:'Média',data:safraAvg}],
+      xaxis:{categories:safras,labels:{style:{colors:'#A39C82'}}},
+      yaxis:{labels:{style:{colors:'#A39C82'}}},
+      colors:[C.gold],plotOptions:{bar:{borderRadius:4,columnWidth:'50%'}},
+      grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+    });
+  } else {
+    var byH = {};
+    data.forEach(r=>{ if(!byH[r.hibrido]) byH[r.hibrido]=[]; byH[r.hibrido].push(r.produtividade); });
+    var hKeys = Object.keys(byH).sort((a,b)=>{
+      var ma=byH[b].reduce((x,y)=>x+y,0)/byH[b].length;
+      var mb=byH[a].reduce((x,y)=>x+y,0)/byH[a].length;
+      return ma-mb;
+    });
+    var hAvg = hKeys.map(h=>Math.round(byH[h].reduce((a,b)=>a+b,0)/byH[h].length*10)/10);
+    charts.detail = new ApexCharts(el,{
+      chart:{type:'bar',height:250,background:'transparent',toolbar:{show:false}},
+      series:[{name:'Média',data:hAvg}],
+      xaxis:{categories:hKeys,labels:{style:{colors:'#A39C82',fontSize:'11px'}}},
+      yaxis:{labels:{style:{colors:'#A39C82'}}},
+      colors:[C.green],plotOptions:{bar:{borderRadius:4,columnWidth:'50%'}},
+      grid:{borderColor:'#3B3725'},theme:{mode:'dark'},tooltip:{theme:'dark'}
+    });
+  }
+  charts.detail.render();
+}
+
+function bindDetailLinks(){
+  document.querySelectorAll('[data-detail]').forEach(el=>{
+    el.addEventListener('click', function(){
+      var parts = el.dataset.detail.split(':');
+      detailView = {type:parts[0], value:parts.slice(1).join(':')};
+      renderTab();
+    });
+  });
+}
+
+function bindBack(){
+  var btn = document.getElementById('backBtn');
+  if(btn) btn.addEventListener('click', ()=>{ detailView=null; renderTab(); });
+}
+
+// ─── SUBTITLE & SAFRA CHECKS ─────────────────────────────────────────────────
+function updateSubtitle(){
+  var ah = uniq(records.map(r=>r.hibrido));
+  var am = uniq(records.map(r=>r.municipio));
+  document.getElementById('subtitle').textContent =
+    records.length+' registros · '+ah.length+' híbridos · '+am.length+' municípios'+(usingDefault?' · dados de exemplo':'');
+  document.getElementById('btnReset').style.display = usingDefault?'none':'flex';
+  updateSyncStatus(!usingDefault);
+}
+
+function renderSafraChecks(){
+  var safras = getAllSafras();
+  if(!selectedSafras.length) selectedSafras = safras.slice();
+  var html = safras.map(s=>
+    '<label class="safra-check"><input type="checkbox" value="'+s+'"'+(selectedSafras.indexOf(s)>=0?' checked':'')+'>'+s+'</label>'
+  ).join('');
+  document.getElementById('safraChecks').innerHTML = html;
+  document.querySelectorAll('#safraChecks input').forEach(cb=>{
+    cb.addEventListener('change', function(){
+      selectedSafras = [];
+      document.querySelectorAll('#safraChecks input:checked').forEach(c=>selectedSafras.push(c.value));
+      renderTab();
+    });
+  });
+}
+
+function renderAll(){
+  updateSubtitle();
+  renderSafraChecks();
+  renderTab();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+(async function init(){
+  await loadFromServer();
+  renderAll();
+  startPolling();
+})();
+</script>
+</body>
+</html>
